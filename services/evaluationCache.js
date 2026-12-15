@@ -11,22 +11,24 @@ const DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
  * Computes a deterministic SHA-256 hash based on the evaluation inputs:
  * Evaluator type, normalized rubric, student code content, build report, and test results.
  */
-export function computeEvaluationHash(type, rubric, codeString, buildReport = "", testResults = null) {
+export function computeEvaluationHash(type, rubric, codeString, buildReport = "", testResults = null, extraContext = null) {
   // Normalize rubric criteria so ordering differences don't cause cache misses
   const normalizedCriteria = (rubric?.criteria || [])
     .map(c => ({
+      id: c.criterion_id || c.id || "",
       name: (c.name || "").trim().toLowerCase(),
       weight: c.weight,
       description: (c.description || "").trim()
     }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (a.id || a.name).localeCompare(b.id || b.name));
 
   const normalizedPayload = {
     type: (type || "").trim().toLowerCase(),
     criteria: normalizedCriteria,
     code: (codeString || "").trim(),
     buildReport: (buildReport || "").trim(),
-    testResults: testResults ? JSON.stringify(testResults) : ""
+    testResults: testResults ? JSON.stringify(testResults) : "",
+    extraContext: extraContext ? JSON.stringify(extraContext) : ""
   };
 
   return crypto
